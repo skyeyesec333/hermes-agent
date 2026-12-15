@@ -123,10 +123,12 @@ def _parse_cron_flags(tokens):
 
 def _add_lines(subcommand: str, opts: dict) -> list[str]:
     positionals = opts["positionals"]
-    if not positionals:
-        return [_t("cron.usage_add")]
-    schedule = opts["schedule"] or positionals[0]
-    prompt = opts["prompt"] or " ".join(positionals[1:])
+    schedule = opts["schedule"]
+    if not schedule:
+        if not positionals:
+            return [_t("cron.usage_add")]
+        schedule, *positionals = positionals
+    prompt = opts["prompt"] or " ".join(positionals)
     skills = _normalize_skills(opts["skills"])
     if not prompt and not skills:
         return [_t("cron.need_prompt_or_skill")]

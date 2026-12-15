@@ -680,6 +680,25 @@ class TestStatusSurfacesDeadScheduler:
         assert list_out.index("Overdue:") < list_out.index("Next run:")
 
 
+@pytest.mark.parametrize("args", [
+    '"every 2h" "Check server status"',
+    '--schedule "every 2h" Check server status',
+    '--schedule "every 2h" "Check server status"',
+    '--schedule "every 2h" --prompt "Check server status"',
+])
+def test_slash_cron_add_preserves_prompt(tmp_cron_dir, capsys, args):
+    from hermes_cli.cli_commands_mixin import CLICommandsMixin
+
+    class _Host(CLICommandsMixin):
+        pass
+
+    _Host()._handle_cron_command(f"/cron add {args} --deliver local")
+    jobs = load_jobs()
+    assert len(jobs) == 1, capsys.readouterr().out
+    assert jobs[0]["prompt"] == "Check server status"
+    assert jobs[0]["schedule"]["minutes"] == 120
+
+
 class TestSlashCronRunSkipped:
     """``/cron run`` on a job whose claim is refused (paused here; a live claim held by another
     run is the same shape) must print the refusal, never ``Triggered … next scheduler tick``."""
