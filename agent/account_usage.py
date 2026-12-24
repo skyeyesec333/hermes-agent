@@ -353,8 +353,8 @@ class NoCodexUsageCredential(RuntimeError):
 
 
 class UsageCredentialUnavailable(RuntimeError):
-    """Credentials are configured but none can be used now (quota cooldown, disabled): a failed fetch
-    whose cause is this fixed text, never "no credential"."""
+    """Credentials are configured but none can be read now (benched for something other than a usage limit,
+    disabled): a failed fetch whose cause is this fixed text, never "no credential"."""
 
     def __init__(self) -> None:
         super().__init__("every configured credential is cooling down or disabled")
@@ -409,6 +409,11 @@ def _resolve_codex_usage_credentials(
     from agent.credential_pool import load_pool
     pool = load_pool("openai-codex")
     entry = pool.select()
+    if entry is None:
+        # A login benched by a usage limit is still signed in, and the usage endpoint answers for it (the pool's
+        # early-reopen probe reads the same endpoint): its windows are what say when the limit resets. Reading
+        # them changes nothing in the pool.
+        entry = next((e for e in pool.entries() if pool._codex_quota_probe_eligible(e) and e.runtime_api_key), None)
     if entry is None:
         if pool.entries():
             raise UsageCredentialUnavailable()
