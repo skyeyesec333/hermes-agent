@@ -106,10 +106,10 @@ def parse_loop_args(text: str) -> dict[str, Any]:
         stripped = re.sub(rf"(?:^|\s)--{flag}(?=\s|$)", " ", raw).strip()
         result[flag], raw = stripped != raw, stripped
 
-    # Pull trailing flags first so an interval-looking token inside the --until clause can't
-    # confuse the front parse. --until consumes to end-of-line (or to a following --times).
+    # Pull these flags first, wherever they sit, so an interval-looking token inside the --until
+    # clause can't confuse the front parse. --until consumes to end-of-line (or to a following --times).
     times, until = 0, ""
-    m_times = re.search(r"\s--times\s+(\S+)", raw)
+    m_times = re.search(r"(?:^|\s)--times\s+(\S+)", raw)
     if m_times:
         try:
             times = int(m_times.group(1))
@@ -119,7 +119,7 @@ def parse_loop_args(text: str) -> dict[str, Any]:
             return {**result, "error": f"--times expects a positive integer, got {m_times.group(1)!r}"}
         raw = (raw[: m_times.start()] + raw[m_times.end():]).strip()
 
-    m_until = re.search(r"\s--until\s+(.+)$", raw, re.DOTALL)
+    m_until = re.search(r"(?:^|\s)--until\s+(.+)$", raw, re.DOTALL)
     if m_until:
         until = m_until.group(1).strip()
         raw = raw[: m_until.start()].strip()

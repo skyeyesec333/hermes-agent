@@ -111,6 +111,37 @@ class TestParseLoopArgs:
         assert p["until"] == "it is green"
         assert p["prompt"] == "poll"
 
+    @pytest.mark.parametrize("text", [
+        "--times 3 5m check the build",
+        "--times 3 every 5m check the build",
+        "5m --times 3 check the build",
+        "5m check the build --times 3",
+    ])
+    def test_times_flag_position_does_not_matter(self, text):
+        from hermes_cli.loops import parse_loop_args
+
+        p = parse_loop_args(text)
+        assert p["error"] is None
+        assert (p["interval_seconds"], p["prompt"], p["times"]) == (300, "check the build", 3)
+
+    def test_leading_times_flag_is_validated(self):
+        from hermes_cli.loops import parse_loop_args
+
+        assert "--times expects a positive integer" in (parse_loop_args("--times 0 5m poll")["error"] or "")
+
+    def test_leading_until_without_prompt_is_error(self):
+        """--until runs to the end of the line, so nothing is left to use as the prompt."""
+        from hermes_cli.loops import parse_loop_args
+
+        assert "missing prompt" in (parse_loop_args("--until tests pass 5m check")["error"] or "")
+
+    def test_flag_text_inside_a_word_stays_in_the_prompt(self):
+        from hermes_cli.loops import parse_loop_args
+
+        p = parse_loop_args("5m explain foo--times 3")
+        assert p["prompt"] == "explain foo--times 3"
+        assert p["times"] == 0
+
     def test_interval_only_is_error(self):
         from hermes_cli.loops import parse_loop_args
 
